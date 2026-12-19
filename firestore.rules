@@ -1,0 +1,298 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedEmail() && request.auth.uid == userId;
+    }
+
+    function isValidExpiry(exp) {
+      return exp is timestamp
+        && exp > request.time
+        && exp <= request.time + duration.value(31, 'd');
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && (data.photoURL == '' || data.photoURL.matches('^https://.*'))
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.email.lower() == request.auth.token.email.lower()
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidListingData(data, listingId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'authorName',
+          'authorPhotoURL',
+          'category',
+          'city',
+          'area',
+          'budget',
+          'gender',
+          'university',
+          'traits',
+          'description',
+          'contactType',
+          'status',
+          'reportCount',
+          'createdAt',
+          'updatedAt',
+          'expiresAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'authorName',
+          'authorPhotoURL',
+          'category',
+          'city',
+          'area',
+          'budget',
+          'gender',
+          'university',
+          'traits',
+          'description',
+          'contactType',
+          'status',
+          'reportCount',
+          'createdAt',
+          'updatedAt',
+          'expiresAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == listingId
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60
+        && data.authorPhotoURL is string && data.authorPhotoURL.size() <= 500
+        && (data.authorPhotoURL == '' || data.authorPhotoURL.matches('^https://.*'))
+        && data.category is string && data.category in ['has_room', 'seeking_room']
+        && data.city is string && data.city in [
+          'Bakı', 'Sumqayıt', 'Gəncə', 'Xırdalan', 'Mingəçevir', 'Lənkəran', 'Naxçıvan', 'Şəki',
+          'Ağcabədi', 'Ağdam', 'Ağdaş', 'Ağdərə', 'Ağstafa', 'Ağsu', 'Astara', 'Babək',
+          'Balakən', 'Beyləqan', 'Bərdə', 'Biləsuvar', 'Cəbrayıl', 'Cəlilabad', 'Culfa', 'Daşkəsən',
+          'Füzuli', 'Gədəbəy', 'Goranboy', 'Göyçay', 'Göygöl', 'Hacıqabul', 'İmişli', 'İsmayıllı',
+          'Kəlbəcər', 'Kəngərli', 'Kürdəmir', 'Laçın', 'Lerik', 'Masallı', 'Naftalan', 'Neftçala',
+          'Oğuz', 'Ordubad', 'Qax', 'Qazax', 'Qəbələ', 'Qobustan', 'Quba', 'Qubadlı',
+          'Qusar', 'Saatlı', 'Sabirabad', 'Salyan', 'Samux', 'Sədərək', 'Siyəzən', 'Şabran',
+          'Şahbuz', 'Şamaxı', 'Şəmkir', 'Şərur', 'Şirvan', 'Şuşa', 'Tərtər', 'Tovuz',
+          'Ucar', 'Xaçmaz', 'Xankəndi', 'Xızı', 'Xocalı', 'Xocavənd', 'Yardımlı', 'Yevlax',
+          'Zaqatala', 'Zəngilan', 'Zərdab', 'Digər'
+        ]
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 60
+        && data.budget is number && data.budget >= 20 && data.budget <= 2000
+        && data.gender is string && data.gender in ['male', 'female']
+        && data.university is string && data.university.size() <= 100
+        && data.traits is list && data.traits.size() <= 8
+        && (data.traits.size() == 0 || data.traits[0] is string)
+        && data.traits.hasOnly([
+          'non_smoker',
+          'quiet',
+          'clean',
+          'no_pets',
+          'night_owl',
+          'morning_person',
+          'student_only',
+          'guests_rare'
+        ])
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 250
+        && data.contactType is string && data.contactType in ['telegram', 'whatsapp']
+        && data.status is string && data.status in ['active', 'blocked']
+        && data.reportCount is int && data.reportCount >= 0 && data.reportCount <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidExpiry(data.expiresAt);
+    }
+
+    function isValidListingContact(data, listingId) {
+      return data.keys().hasAll(['ownerId', 'contactType', 'contactValue', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'contactType', 'contactValue', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == listingId && data.ownerId == request.auth.uid
+        && data.contactType is string && data.contactType in ['telegram', 'whatsapp']
+        && data.contactValue is string && data.contactValue.size() >= 3 && data.contactValue.size() <= 32
+        && (
+          (data.contactType == 'telegram' && data.contactValue.matches('^[a-zA-Z0-9_]{3,32}$'))
+          || (data.contactType == 'whatsapp' && data.contactValue.matches('^[0-9]{9,15}$'))
+        )
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data, listingId, reporterId) {
+      return data.keys().hasAll(['listingId', 'reporterId', 'reason', 'note', 'createdAt'])
+        && data.keys().hasOnly(['listingId', 'reporterId', 'reason', 'note', 'createdAt'])
+        && data.listingId is string && isValidId(data.listingId) && data.listingId == listingId
+        && data.reporterId is string && isValidId(data.reporterId) && data.reporterId == reporterId && data.reporterId == request.auth.uid
+        && data.reason is string && data.reason in ['broker', 'spam', 'inappropriate', 'fake']
+        && data.note is string && data.note.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (Strictly Private PII) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /listings/{listingId} (1 active listing per user; doc ID = owner UID) ---
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (
+        isOwner(listingId)
+        || (resource != null && existing().status == 'active')
+      );
+
+      allow list: if existing().status == 'active';
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(listingId)
+        && listingId == request.auth.uid
+        && isValidListingData(incoming(), listingId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().reportCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(listingId)
+        && isValidListingData(incoming(), listingId)
+        && existing().status == 'active'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner edits or renews active listing (cannot change reportCount or status)
+          (
+            isOwner(listingId)
+            && incoming().reportCount == existing().reportCount
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorName',
+              'authorPhotoURL',
+              'category',
+              'city',
+              'area',
+              'budget',
+              'gender',
+              'university',
+              'traits',
+              'description',
+              'contactType',
+              'updatedAt',
+              'expiresAt'
+            ])
+          )
+          ||
+          // Action 2: Another verified user files a unique report atomically (auto-blocks at >= 3)
+          (
+            !isOwner(listingId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reportCount', 'status', 'updatedAt'])
+            && incoming().reportCount == existing().reportCount + 1
+            && (
+              (incoming().reportCount >= 3 && incoming().status == 'blocked')
+              || (incoming().reportCount < 3 && incoming().status == 'active')
+            )
+            && !exists(/databases/$(database)/documents/listings/$(listingId)/reports/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/listings/$(listingId)/reports/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isValidId(listingId) && isOwner(listingId);
+
+      // --- Subcollection: /listings/{listingId}/reports/{reporterId} ---
+      match /reports/{reporterId} {
+        allow get: if isValidId(listingId) && isValidId(reporterId) && isOwner(reporterId);
+        allow list: if false;
+
+        allow create: if isSignedIn()
+          && isVerifiedEmail()
+          && isValidId(listingId)
+          && isValidId(reporterId)
+          && reporterId == request.auth.uid
+          && reporterId != listingId
+          && isValidReport(incoming(), listingId, reporterId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/listings/$(listingId))
+          && get(/databases/$(database)/documents/listings/$(listingId)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/listings/$(listingId)).data.reportCount
+             == get(/databases/$(database)/documents/listings/$(listingId)).data.reportCount + 1;
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // --- Collection: /listing_contacts/{listingId} (PII Isolation for Telegram/WhatsApp) ---
+    match /listing_contacts/{listingId} {
+      allow get: if isValidId(listingId) && isVerifiedEmail();
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(listingId)
+        && listingId == request.auth.uid
+        && isValidListingContact(incoming(), listingId)
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/listings/$(listingId));
+
+      allow update: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(listingId)
+        && isOwner(listingId)
+        && isValidListingContact(incoming(), listingId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['contactType', 'contactValue', 'updatedAt'])
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(listingId) && isOwner(listingId);
+    }
+  }
+}

@@ -1,0 +1,323 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated student profile stored privately per user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Student display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Google profile avatar URL."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "description": "Verified Google account email (private)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile last update server timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "photoURL", "email", "createdAt", "updatedAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Public roommate listing document keyed by owner UID (strictly 1 active listing per user).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID; must equal document ID."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Public display name of the student."
+        },
+        "authorPhotoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Public Google avatar URL or empty string."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["has_room", "seeking_room"],
+          "description": "Whether the student already has a room or is seeking one together."
+        },
+        "city": {
+          "type": "string",
+          "enum": [
+            "Bakı",
+            "Sumqayıt",
+            "Gəncə",
+            "Xırdalan",
+            "Mingəçevir",
+            "Lənkəran",
+            "Naxçıvan",
+            "Şəki",
+            "Ağcabədi",
+            "Ağdam",
+            "Ağdaş",
+            "Ağdərə",
+            "Ağstafa",
+            "Ağsu",
+            "Astara",
+            "Babək",
+            "Balakən",
+            "Beyləqan",
+            "Bərdə",
+            "Biləsuvar",
+            "Cəbrayıl",
+            "Cəlilabad",
+            "Culfa",
+            "Daşkəsən",
+            "Füzuli",
+            "Gədəbəy",
+            "Goranboy",
+            "Göyçay",
+            "Göygöl",
+            "Hacıqabul",
+            "İmişli",
+            "İsmayıllı",
+            "Kəlbəcər",
+            "Kəngərli",
+            "Kürdəmir",
+            "Laçın",
+            "Lerik",
+            "Masallı",
+            "Naftalan",
+            "Neftçala",
+            "Oğuz",
+            "Ordubad",
+            "Qax",
+            "Qazax",
+            "Qəbələ",
+            "Qobustan",
+            "Quba",
+            "Qubadlı",
+            "Qusar",
+            "Saatlı",
+            "Sabirabad",
+            "Salyan",
+            "Samux",
+            "Sədərək",
+            "Siyəzən",
+            "Şabran",
+            "Şahbuz",
+            "Şamaxı",
+            "Şəmkir",
+            "Şərur",
+            "Şirvan",
+            "Şuşa",
+            "Tərtər",
+            "Tovuz",
+            "Ucar",
+            "Xaçmaz",
+            "Xankəndi",
+            "Xızı",
+            "Xocalı",
+            "Xocavənd",
+            "Yardımlı",
+            "Yevlax",
+            "Zaqatala",
+            "Zəngilan",
+            "Zərdab",
+            "Digər"
+          ],
+          "description": "City in Azerbaijan."
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Metro station (for Bakı) or district/neighborhood."
+        },
+        "budget": {
+          "type": "number",
+          "description": "Monthly budget per person in AZN (20 to 2000)."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["male", "female"],
+          "description": "Student gender preference/identity."
+        },
+        "university": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional university name."
+        },
+        "traits": {
+          "type": "array",
+          "description": "Up to 8 habit/lifestyle tags from static allowlist."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 250,
+          "description": "Short roommate note (max 250 chars)."
+        },
+        "contactType": {
+          "type": "string",
+          "enum": ["telegram", "whatsapp"],
+          "description": "Preferred direct contact platform."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "blocked"],
+          "description": "Listing moderation state. Blocked after 3 unique reports."
+        },
+        "reportCount": {
+          "type": "number",
+          "description": "Count of unique reports (atomically incremented with report subcollection)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Auto-hide timestamp, max 31 days from update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "authorName",
+        "authorPhotoURL",
+        "category",
+        "city",
+        "area",
+        "budget",
+        "gender",
+        "university",
+        "traits",
+        "description",
+        "contactType",
+        "status",
+        "reportCount",
+        "createdAt",
+        "updatedAt",
+        "expiresAt"
+      ]
+    },
+    "ListingContact": {
+      "title": "ListingContact",
+      "description": "Isolated contact info (Telegram handle or WhatsApp number) readable only by signed-in verified users.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID; must equal document ID."
+        },
+        "contactType": {
+          "type": "string",
+          "enum": ["telegram", "whatsapp"],
+          "description": "Contact method."
+        },
+        "contactValue": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_]+$",
+          "description": "Telegram username (without @) or WhatsApp digits (9-15 digits)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["ownerId", "contactType", "contactValue", "updatedAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Unique anti-broker/anti-spam report keyed by reporter UID.",
+      "type": "object",
+      "properties": {
+        "listingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent listing ID."
+        },
+        "reporterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reporter Firebase Auth UID; must equal document ID."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["broker", "spam", "inappropriate", "fake"],
+          "description": "Report category."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional brief explanation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Report creation server timestamp."
+        }
+      },
+      "required": ["listingId", "reporterId", "reason", "note", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private authenticated user profile."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Public roommate listings (doc ID = owner UID for 1-listing limit)."
+    },
+    "/listing_contacts/{listingId}": {
+      "schema": { "$ref": "#/entities/ListingContact" },
+      "description": "Protected contact details (PII isolation split collection)."
+    },
+    "/listings/{listingId}/reports/{reporterId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Unique user reports per listing (3 unique reports auto-block listing)."
+    }
+  }
+}

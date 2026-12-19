@@ -1,0 +1,6 @@
+{
+  "name": "OtaqYoldaşım",
+  "description": "Azərbaycan tələbələri üçün maklersiz, tamamilə ödənişsiz və təhlükəsiz otaq yoldaşı tapma platforması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
